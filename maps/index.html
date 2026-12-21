@@ -2,8 +2,15 @@
 <html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Аэродромы · Полоса свободна</title>
 <style>body{color:#eaf3fb;background:#081827;font:17px/1.53 system-ui;margin:clamp(20px,7vw,86px) auto;padding:0 6vw;max-width:740px}h1{line-height:1.13;font-size:clamp(32px,6vw,58px)}a{color:#76e6d1}small{color:#aac9dc}.btn{display:inline-block;padding:12px 20px;background:#ffca68;color:#0a2335;border-radius:12px;text-decoration:none;font-weight:bold}</style>
-<small>ПОЛОСА СВОБОДНА　/　2.2</small><h1>Открытые карты<br>23 аэродромов</h1>
+<small>ПОЛОСА СВОБОДНА　/　2.3</small><h1>Открытые карты<br>23 аэродромов</h1>
 <p>Этот набор содержит контуры и линии, использованные в игре. Он не предназначен для навигации. Учебные манёвры, высоты и оформление построек могут отличаться от действительности.</p>
+<h2>Окрестности в радиусе 20 км</h2>
+<p>Данные © <a href="https://www.openstreetmap.org/copyright">участники OpenStreetMap</a>, обработаны из среза <a href="https://docs.protomaps.com/basemaps/downloads">Protomaps</a> от 20 декабря 2026 года. Набор с исправлениями, объединением и упрощением фигур доступен по <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Часть зданий попадает сразу в несколько зон.</p>
+<p><a class="btn" href="regional.json.gz" download>Скачать окрестности · JSON gzip</a></p>
+<details><summary>Как прочитать координаты и типы объектов</summary>
+<p>В centers указаны широта и долгота центра. Координаты в метрах на восток и юг. В regions для каждого кода перечислены названия слоёв, линии и контуры в Base64, дома в Base64 и метки объектов. В local находятся остановки, площадки и дополнительные дороги. Каждая дорога начинается с ширины, далее идут пары координат.</p>
+<p>Контуры закодированы знаковыми числами ZigZag в виде varint с 7 младшими битами на байт. Сначала число контуров слоя, затем для каждого число точек и пары приращений в шагах по 2 м. Накопленные координаты обнуляются в начале слоя. Дом занимает 8 байтов. Координаты хранятся как два знаковых int16 little-endian. Остальные четыре байта без знака задают ширину, глубину, высоту (0 означает неизвестную) и поворот в долях 180°/255. Площадки в local используют тот же порядок полей. Метка равна индексу дома от нуля, умноженному на 16, плюс индекс в kinds. Назначение определено по ближайшей точке интереса и может отличаться.</p></details>
+<h2>Перроны и терминалы</h2>
 <p><a class="btn" href="airfields.json.gz" download>Скачать JSON · gzip</a></p>
 <p>Данные © <a href="https://www.openstreetmap.org/copyright">участники OpenStreetMap</a>, схема © <a href="https://openmaptiles.org/">OpenMapTiles</a>, тайлы <a href="https://openfreemap.org/">OpenFreeMap</a>. Производная база распространяется по <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Срез 14 декабря 2026 года. Геометрия объединена, обрезана, упрощена и округлена до метров.</p>
 <p>В maps у каждого кода есть начало координат lat, lon и слои data. В pts первая координата направлена на восток, вторая на юг. Преобразование в градусы приведено в projection. Поле area отличает полигон от линии. У зданий отрицательное value обозначает номер выбранного контура терминала со знаком минус, положительное даёт картографическую высоту в метрах. У прочих полигонов единица обозначает внутреннее кольцо.</p>
