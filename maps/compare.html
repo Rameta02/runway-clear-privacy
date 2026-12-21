@@ -1,0 +1,160 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Полоса свободна · Сверка карт</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1a26;color:#edf6fb;font:15px/1.4 system-ui, sans-serif;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header,footer,nav,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{padding:10px 14px;justify-content:space-between}small{color:#a7c7cf}h1{font-size:17px;margin:0;font-weight:650}main{position:relative;flex:1;min-height:188px;overflow:hidden;border-block:1px solid #354c5b}
+canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}select,button,nav a{min-height:44px;padding:10px 13px;border-radius:10px;background:#193246;color:white;border:1px solid #3b586e;font:600 14px/1.35 system-ui;cursor:pointer;max-width:100%}select{max-width:min(400px,95vw)}button{min-width:44px}nav a{text-decoration:none;color:#b1f7e3}a{color:#9df1dd}button:hover,nav a:hover,select:hover{background:#244961}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffcf80}button:disabled{opacity:.5}
+#readout,.tools,#ruler,.key{position:absolute;background:#0c1a26ed;border:1px solid #50607075;border-radius:12px;padding:8px 11px}#readout{top:12px;left:12px;pointer-events:none;font-variant-numeric:tabular-nums;font-size:13px}.tools{right:12px;top:12px;flex-direction:column;padding:4px}#pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;background:#ffffff20;width:15px;height:15px;border:2px solid white;box-shadow:0 0 0 2px #0f2637,0 0 7px 3px #162b32a0}.key{bottom:12px;left:12px;font-size:13px}#ruler{right:12px;bottom:12px;text-align:center;font-size:12px}#rule{border:2px solid #fff;border-top:0;height:6px;max-width:160px}#level{color:#ffcb6b;font-weight:700}#message{position:absolute;top:58%;width:100%;text-align:center;pointer-events:none}.amber{color:#ffc669}.cyan{color:#75d0ed}
+@media(max-width:970px){header>div,footer>small{display:none}header,footer{padding:6px 9px}footer{justify-content:center}.tools{gap:4px}.tools,#readout{top:6px}.key,#ruler{bottom:6px}.tools,#ruler{right:6px}.key,#readout{left:6px}}
+@media(max-width:630px){.key{display:none}select{flex:1;min-width:86px}select,button,nav a{font-size:12px;padding:9px}header,nav{gap:5px}}
+@media(max-height:400px){.key{display:none}#ruler{bottom:5px;left:6px;right:auto}footer{padding:4px 8px}main{min-height:156px}.tools{flex-direction:row}#readout{padding:6px 8px}#message{top:65%}}
+@media(max-width:415px){header select{flex-basis:100%}header nav{width:100%}header button{flex:1}nav a{font-size:11px;padding-inline:6px}.key{display:none}}@media(max-width:360px){#readout{font-size:11px}}
+</style>
+<header><div><h1>Сверка карт</h1><small>ПОЛОСА СВОБОДНА　/　2.3</small></div>
+<select id="airport" aria-label="Аэродром"></select><nav><button id="hall">Терминал</button><button id="apron">Перрон</button><button id="all">20 км</button></nav></header>
+<main><canvas aria-label="Карта игрового окружения. Касание переносит центр, перетаскивание двигает карту" tabindex="0"></canvas>
+<div id="pin"></div><div id="readout"><span id="level"></span> · <span id="position"></span><br><small id="range"></small></div>
+<div class="tools"><button id="plus" aria-label="Приблизить">＋</button><button id="minus" aria-label="Отдалить">−</button></div>
+<div class="key"><span class="amber">■ Терминалы</span>　<span class="cyan">■ Объекты у ВПП</span>　■ Районы　·　Север сверху</div>
+<div id="ruler"><span id="distance"></span><div id="rule"></div></div><div id="message">Загрузка геометрии…</div></main>
+<footer><small>Выберите точку касанием и откройте её на карте.<br>Только для игры · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://rameta02.github.io/runway-clear-privacy/maps/">Источники и ODbL</a></small>
+<nav><a id="ya" target="_blank" rel="noopener noreferrer">Яндекс Карты ↗</a><a id="go" target="_blank" rel="noopener noreferrer">Google Maps ↗</a><a id="gis" target="_blank" rel="noopener noreferrer">2ГИС ↗</a></nav></footer>
+<script>
+const sites=[["UHHH","Хабаровск","Новый",48.526045,135.171296,"khabarovsk",[[135.1697444,48.5163778,135.2015583,48.5397056,45],[135.172675,48.5146194,135.2090278,48.5412833,60]]],["UHWW","Владивосток","Кневичи",43.396437,132.16538,"vladivostok",[[132.1306444,43.3892694,132.1684667,43.4045389,60]]],["UHSS","Южно-Сахалинск","Хомутово",46.888412,142.724018,"yuzhnosakhalinsk",[[142.7170611,46.8701944,142.7178056,46.9007833,45]]],["UHBB","Благовещенск","Игнатьево",50.423195,127.40702,"blagoveshchensk",[[127.4112972,50.4400222,127.4198611,50.4136167,45]]],["UIII","Иркутск","Аэропорт Иркутск",52.272936,104.355864,"irkutsk",[[104.3707028,52.2735111,104.4186167,52.2607611,45]]],["UEEE","Якутск","Туймаада",62.086696,129.75063,"yakutsk",[[129.7565528,62.0818306,129.7956083,62.1062194,60]]],["UNKL","Красноярск","Емельяново",56.180426,92.48613,"krasnoyarsk",[[92.4658528,56.1794472,92.5206389,56.1664056,60]]],["UNNT","Новосибирск","Толмачёво",55.008017,82.657356,"novosibirsk",[[82.6226444,55.0099111,82.6781778,55.0149528,60],[82.5942861,55.0491944,82.6040639,55.0173278,45]]],["ULLI","Санкт-Петербург","Пулково",59.799186,30.270405,"spb",[[30.2183389,59.7999194,30.2829167,59.7903278,60],[30.2454083,59.8097472,30.3034556,59.8011028,60]]],["USSS","Екатеринбург","Кольцово",56.75008,60.802178,"ekaterinburg",[[60.778025,56.7448278,60.8271194,56.744725,45],[60.7796528,56.7422833,60.8289583,56.7403194,45]]],["UWWW","Самара","Курумоч",53.512451,50.157514,"samara",[[50.1349278,53.4983944,50.1687083,53.5093972,60],[50.1684833,53.5185611,50.1836722,53.4931639,45]]],["UWSG","Саратов","Гагарин",51.717963,46.170006,"saratov",[[46.1495222,51.7131278,46.1928972,51.7121333,45]]],["URFF","Симферополь","Крым",45.020506,33.997683,"simferopol",[[33.9854667,45.0086861,33.9923306,45.0370667,45],[33.9682,45.0358528,33.9792417,45.068225,60]]],["URKK","Краснодар","Пашковский",45.033228,39.139673,"krasnodar",[[39.1730417,45.0260778,39.2032944,45.0424778,45],[39.1410111,45.0290972,39.163175,45.0411222,49]]],["USTR","Тюмень","Рощино",57.181257,65.348418,"tyumen",[[65.2809694,57.1691778,65.3176889,57.1873,45],[65.323775,57.1897861,65.3554861,57.1727222,50]]],["UHPP","Петропавловск-Камчатский","Елизово",53.181265,158.432651,"kamchatka",[[158.4408194,53.1835583,158.4603583,53.1553556,45]]],["UHMM","Магадан","Сокол",59.914182,150.731432,"magadan",[[150.6895722,59.9117861,150.7511806,59.9101389,60]]],["UHKK","Комсомольск-на-Амуре","Хурба",50.401764,136.928989,"komsomolsk",[[136.9325333,50.42045,136.938075,50.3982583,40]]],["UHNN","Николаевск-на-Амуре","Аэропорт Николаевск",53.149925,140.663493,"khabarovsk",[[140.6373,53.1548583,140.6650583,53.1534806,36]]],["ULAA","Архангельск","Талаги",64.595793,40.705315,"arkhangelsk",[[40.6905667,64.6015306,40.7425139,64.5989944,45]]],["UUEE","Москва","Шереметьево",55.964516,37.409321,"moscow",[[37.3865417,55.96715,37.4438028,55.9757028,60],[37.3869056,55.9698083,37.4418861,55.9780222,60],[37.3289361,55.9809694,37.3784639,55.9883917,60]]],["UUWW","Москва","Внуково",55.60399,37.284173,"moscow",[[37.2576139,55.5865667,37.2768861,55.6117917,45],[37.2386667,55.5864556,37.2902639,55.5980528,60]]],["UUDD","Москва","Домодедово",55.414431,37.902615,"moscow",[[37.9117667,55.4245167,37.9456167,55.3963361,60],[37.9153611,55.4169444,37.936475,55.3993694,53],[37.8721444,55.4210611,37.90335,55.3951194,60]]]]
+const by=id=>document.getElementById(id),select=by('airport'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+let airport,field,towns,code,X=0,Z=0,zoom=18,scale=1,lat,lon,meters,allFields,loaded,frame,homes
+const series={},min=Math.min,max=Math.max,pi=Math.PI
+for(const s of sites)select.add(new Option(s[0]+' · '+s[1]+' / '+s[2],s[0]))
+function path(p,a,poly){
+ p.moveTo(a[0][0],a[0][1]);for(let j=1;j<a.length;j++)p.lineTo(a[j][0],a[j][1]);if(poly)p.closePath()
+}
+function place(){
+ if(!loaded)return
+ code=select.value;airport=sites.find(s=>s[0]===code);field=allFields.maps[code]
+ lat=field.lat;lon=field.lon;meters=111320*Math.cos(lat*pi/180)
+ const [ids,terrain,bld,poi]=towns.regions[code],data=atob(terrain)
+ let i=0
+ function read(){
+  let n=0
+  for(let k=0;k<28;k+=7){
+   if(i>=data.length)throw Error('layer')
+   const v=data.charCodeAt(i++)
+   n|=(v&127)<<k
+   if(v<128)return (n>>>1)^-(n&1)
+  }
+  throw Error('coordinate')
+ }
+ for(const k in series)delete series[k]
+ for(const id of ids){
+  const n=read(),p=series[id]=new Path2D()
+  let x=0,y=0
+  for(let j=0;j<n;j++){
+   let l=read()
+   p.moveTo(x+=2*read(),y+=2*read())
+   while(--l)p.lineTo(x+=2*read(),y+=2*read())
+   if(!['road','main','lane','rail','river'].includes(id))p.closePath()
+  }
+ }
+ const [stops,courts,lanes]=towns.local[code]
+ for(const k of ['apron','parking','taxiway','service','building','hall','access','trail','strip','stop','court'])series[k]=new Path2D()
+ for(const k of ['apron','parking','taxiway','service','building'])for(const q of field.data[k])path(series[k==='building'&&q.value<0?'hall':k],q.pts,q.area)
+ for(const line of lanes){
+  const p=series[line[0]===6?'access':'trail']
+  p.moveTo(line[1],line[2]);for(let j=3;j<line.length;j+=2)p.lineTo(line[j],line[j+1])
+ }
+ for(const [x,z] of stops){series.stop.moveTo(x+2.25,z);series.stop.arc(x,z,2.25,0,2*pi)}
+ for(const [x,z,w,d,,a] of courts)rect(series.court,x,z,w,d,a*pi/255)
+ for(const [a,b,c,d,w] of airport[6]){
+  const x=(a-lon)*meters,y=(lat-b)*111200,X=(c-lon)*meters,Y=(lat-d)*111200
+  rect(series.strip,(x+X)/2,(y+Y)/2,Math.hypot(X-x,Y-y),w,Math.atan2(Y-y,X-x))
+ }
+ const raw=atob(bld),byte=n=>raw.charCodeAt(n),coord=n=>(byte(n)|byte(n+1)<<8)<<16>>16
+ homes=new Map()
+ for(let n=0;n<raw.length;n+=8){
+  const x=coord(n),z=coord(n+2),u=Math.floor(x/1000),v=Math.floor(z/1000),id=u*100+v
+  if(!homes.has(id))homes.set(id,{x:u*1000+500,z:v*1000+500,p:new Path2D()})
+  rect(homes.get(id).p,x,z,byte(n+4),byte(n+5),byte(n+7)*pi/255)
+ }
+ focusHall()
+}
+function rect(p,x,z,w,d,a){
+ const c=Math.cos(a)*w/2,s=Math.sin(a)*w/2,u=-Math.sin(a)*d/2,v=Math.cos(a)*d/2
+ p.moveTo(x-c-u,z-s-v);p.lineTo(x+c-u,z+s-v);p.lineTo(x+c+u,z+s+v);p.lineTo(x-c+u,z-s+v);p.closePath()
+}
+function focusHall(){
+ if(!airport)return
+ X=(airport[4]-lon)*meters;Z=(lat-airport[3])*111200;zoom=18;draw()
+}
+function draw(){
+ if(!loaded||!airport)return
+ cancelAnimationFrame(frame);frame=requestAnimationFrame(render)
+}
+function render(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,r=min(2,devicePixelRatio)
+ canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)
+ scale=Math.pow(2,zoom)/(156543.03392*Math.cos(lat*pi/180))
+ const S=scale*r
+ ctx.setTransform(S,0,0,S,w*r/2-X*S,h*r/2-Z*S)
+ ctx.fillStyle='#192e36';ctx.fillRect(X-w/scale,Z-h/scale,2*w/scale,2*h/scale)
+ ctx.save();ctx.beginPath();ctx.arc(0,0,20000,0,2*pi);ctx.clip();ctx.fillStyle='#324a48';ctx.fill()
+ const fill=(k,c)=>{if(series[k]){ctx.fillStyle=c;ctx.fill(series[k],'evenodd')}}
+ const stroke=(k,c,t)=>{if(series[k]){ctx.strokeStyle=c;ctx.lineWidth=max(.68/scale,t);ctx.stroke(series[k])}}
+ for(const [k,c] of Object.entries({farm:'#616349',town:'#4a565f',plant:'#53606b',campus:'#586473',meadow:'#49634a',park:'#2d6654',marsh:'#305452',scrub:'#325a47',wood:'#224f42',pitch:'#499463',water:'#196084'}))fill(k,c)
+ stroke('river','#196084',16)
+ if(zoom>=14){stroke('trail','#637271',2);stroke('access','#798581',5)}
+ stroke('lane','#6c8088',7);stroke('road','#86929a',12);stroke('rail','#242839',9);stroke('main','#c6ab78',21)
+ fill('parking','#627080');stroke('service','#8f9da4',6);fill('apron','#596a78');stroke('taxiway','#8796a2',23)
+ if(zoom>=15)stroke('taxiway','#d1b877',.55)
+ fill('strip','#a0b2bd');stroke('strip','#e2f5fc',1.8);fill('court','#77a951')
+ ctx.fillStyle='#c5d0d1'
+ if(zoom>=11)for(const {x,z,p} of homes.values())if(Math.abs(x-X)<w/scale/2+720&&Math.abs(z-Z)<h/scale/2+720)ctx.fill(p)
+ fill('building','#89cde9');fill('hall','#ffbd5b');if(zoom>=16)fill('stop','#f4e17d')
+ ctx.restore()
+ ctx.beginPath();ctx.arc(0,0,20000,0,2*pi);ctx.lineWidth=1.6/scale;ctx.strokeStyle='#78dfca';ctx.stroke()
+ const y=(lat-Z/111200).toFixed(6),x=(lon+X/meters).toFixed(6)
+ by('position').textContent=y+'° · '+x+'°';by('level').textContent='Z'+zoom
+ by('range').textContent=code+' · '+(Math.hypot(X,Z)/1000).toFixed(2).replace('.',',')+' км от центра зоны'
+ const unit=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000].filter(n=>n*scale<115).pop()||1
+ by('distance').textContent=unit>=1000?unit/1000+' км':unit+' м';by('rule').style.width=unit*scale+'px'
+ by('ya').href='https://yandex.ru/maps/?ll='+x+'%2C'+y+'&z='+zoom
+ by('go').href='https://www.google.com/maps/@'+y+','+x+','+zoom+'z'
+ by('gis').href='https://2gis.ru/'+airport[5]+'?m='+x+'%2C'+y+'%2F'+zoom
+ by('plus').disabled=zoom===20;by('minus').disabled=zoom===8
+}
+function change(k){zoom=min(20,max(8,zoom+k));draw()}
+by('apron').onclick=()=>{focusHall();zoom=16;draw()};by('hall').onclick=focusHall;select.onchange=place
+by('all').onclick=()=>{X=Z=0;zoom=max(8,Math.floor(Math.log2(min(canvas.clientWidth,canvas.clientHeight)*156543.03392*Math.cos(lat*pi/180)/42000)));draw()}
+by('plus').onclick=()=>change(1);by('minus').onclick=()=>change(-1)
+canvas.onwheel=e=>{e.preventDefault();change(e.deltaY<0?1:-1)}
+const touch=new Map()
+let drag=false,gap=0
+const span=()=>{const [a,b]=touch.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touch.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touch.size>1)drag=true;gap=span()}
+canvas.onpointermove=e=>{
+ const a=touch.get(e.pointerId);if(!a)return
+ const dx=e.clientX-a.x,dy=e.clientY-a.y
+ if(!drag&&Math.abs(dx)+Math.abs(dy)<4)return
+ drag=true;touch.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ if(touch.size>1){let g=span();if(gap>0&&(g>gap*1.52||g<gap*.66)){change(g>gap?1:-1);gap=g}return}
+ X-=dx/scale;Z-=dy/scale;draw()
+}
+canvas.onpointerup=canvas.onpointercancel=e=>{
+ if(!drag&&e.type==='pointerup'){
+  const r=canvas.getBoundingClientRect();X+=(e.clientX-r.left-r.width/2)/scale;Z+=(e.clientY-r.top-r.height/2)/scale;draw()
+ }
+ touch.delete(e.pointerId);if(!touch.size)drag=false
+}
+window.onresize=draw
+async function get(name){
+ const data=await fetch(name+'.json.gz')
+ if(!data.ok)throw Error(name)
+ const buf=new Uint8Array(await data.arrayBuffer())
+ return (buf[0]===31?new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))):new Response(buf)).json()
+}
+Promise.all([get('airfields'),get('regional')]).then(([a,b])=>{
+ allFields=a;towns=b;loaded=true;by('message').textContent=''
+ if(sites.some(s=>s[0]===location.hash.slice(1)))select.value=location.hash.slice(1)
+ place()
+}).catch(()=>by('message').textContent='Карта недоступна. Обновите страницу через HTTPS.')
+</script></html>
